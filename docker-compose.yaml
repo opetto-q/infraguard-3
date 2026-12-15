@@ -1,0 +1,71 @@
+name: infraguard
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - infraguard
+
+  adminer:
+    image: adminer:6.3.2
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - infraguard
+
+  quotes-api:
+    image: infraguard-quotes-api:prod
+    build:
+      context: ./quotes-api
+      target: prod
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - infraguard
+
+  web:
+    image: infraguard-web:prod
+    build:
+      context: ./web
+      target: prod
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./.env
+    depends_on:
+      - quotes-api
+    networks:
+      - infraguard
+
+volumes:
+  postgres_data:
+
+networks:
+  infraguard:
+    driver: bridge
