@@ -8,6 +8,7 @@ const router: Router = Router();
  *   name: Category
  *   description: Browse and manage quote categories
  */
+
 /** @swagger
  * /category/all:
  *   get:

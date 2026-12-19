@@ -1,4 +1,5 @@
 import { db } from "../config/db.js";
+import { DatabaseError } from "../utils/database-error.js";
 import { HttpError } from "../utils/http-error.js";
 import * as CategoryService from "./category.service.js";
 
@@ -78,6 +79,14 @@ export const findRandomQuote = async (): Promise<Quote> => {
 
 // Create
 export const createQuote = async (input: BaseQuote): Promise<Quote> => {
+  if (typeof input?.quote !== "string" || !input.quote.trim()) {
+    throw new HttpError(400, "Quote cannot be empty");
+  }
+
+  if (typeof input?.author !== "string" || !input.author.trim()) {
+    throw new HttpError(400, "Author cannot be empty");
+  }
+
   try {
     await CategoryService.findCategoryById(input.categoryId);
 
@@ -100,7 +109,7 @@ export const createQuote = async (input: BaseQuote): Promise<Quote> => {
       throw error;
     }
 
-    if (isDatabaseError(error, "23503")) {
+    if (DatabaseError(error, "23503")) {
       throw new HttpError(404, "Category not found");
     }
 
@@ -139,7 +148,7 @@ export const updateQuote = async (
       throw error;
     }
 
-    if (isDatabaseError(error, "23503")) {
+    if (DatabaseError(error, "23503")) {
       throw new HttpError(404, "Category not found");
     }
 
@@ -163,14 +172,4 @@ export const removeQuote = async (id: number): Promise<Quote> => {
   }
 
   return quote;
-};
-
-// Database error helper
-const isDatabaseError = (error: unknown, code: string): boolean => {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === code
-  );
 };

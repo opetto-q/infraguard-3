@@ -9,6 +9,7 @@ const router: Router = Router();
  *   name: Quote
  *   description: Create, browse, and manage quotes
  */
+
 /** @swagger
  * /quote:
  *   get:

@@ -1,137 +1,85 @@
-# InfraGuard
+# InfraGuard: Nginx Gateway & Handling Failures
 
-A containerized quotes application built with React, Express, and PostgreSQL, orchestrated using Docker Compose.
+A beginner-friendly Docker Compose project with one Nginx address, a React page, an Express quotes API, and PostgreSQL.
 
-## Screenshot
+## Getting started
 
-![Screenshot](img/1.png)
-![Screenshot](img/2.png)
+You need Docker Desktop with Docker Compose. Copy the example environment file and start the app:
 
-## Tech Stack
-
-- Frontend: React, Vite, Nginx
-- Backend: Node.js, Express, TypeScript
-- Database: PostgreSQL
-- Database UI: Adminer
-- Infrastructure: Docker, Docker Compose
-
-## Project Structure
-
-```text
-infraguard/
-├── db/
-│   └── init/
-│       ├── 01-schema.sql
-│       └── 02-seed.sql
-├── quotes-api/
-│   └── Dockerfile
-├── web/
-│   └── Dockerfile
-├── .env.example
-├── docker-compose.yaml
-└── .gitignore
-```
-
-## Environment Setup
-
-Create `.env` from the example file:
-
-```bash
-cp .env.example .env
-```
-
-Configure the required environment variables. Do not commit `.env` to Git.
-
-## Run with Docker Compose
-
-Build and start all services:
-
-```bash
+```powershell
+Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-Access the application:
+Open **http://localhost:8080**. Nginx is the only published app port. The browser gets the page from `web`, and `/api/` requests go to `quotes-api`.
 
-- Web: http://localhost:3000
-- API: http://localhost:5000
-- Adminer: http://localhost:8080
+See what is running:
 
-## Services
-
-- `web`: React frontend served by Nginx.
-- `quotes-api`: Express REST API.
-- `db`: PostgreSQL database with persistent named volume storage.
-- `adminer`: Web-based database management interface.
-
-## Features
-
-- Retrieve random quotes and quotes by ID.
-- Browse quote categories.
-- Submit new quotes through the web form.
-- Store quotes in PostgreSQL.
-- Initialize database tables and seed data automatically on first database creation.
-- Persist database data using a named volume.
-- Wait for database healthcheck before starting the API.
-
-## API Endpoints
-
-| Method | Endpoint     | Description        |
-| ------ | ------------ | ------------------ |
-| GET    | `/quote`     | Get a random quote |
-| GET    | `/quote/:id` | Get a quote by ID  |
-| GET    | `/category`  | Get all categories |
-| POST   | `/quote`     | Create a quote     |
-
-## Manage Containers
-
-Check service status:
-
-```bash
+```powershell
 docker compose ps
+docker compose logs -f nginx
 ```
 
-View logs:
+Stop the project when you are done:
 
-```bash
-docker compose logs -f
-```
-
-View API logs:
-
-```bash
-docker compose logs -f quotes-api
-```
-
-Restart services:
-
-```bash
-docker compose restart
-```
-
-Stop and remove containers and networks:
-
-```bash
+```powershell
 docker compose down
 ```
 
-Start the stack again:
+Your database data stays in a Docker volume. `docker compose down -v` deletes that data.
 
-```bash
-docker compose up -d
+## Try the failure demo
+
+1. Open http://localhost:8080 and confirm a quote appears.
+2. Stop only the API: `docker compose stop quotes-api`.
+3. Refresh the page. It should show **“quotes are unavailable right now”** after a short timeout.
+4. Start the API again: `docker compose start quotes-api`.
+5. Wait for it to become healthy, then refresh. Quotes should work again.
+
+The API and web containers have restart policies and health checks. A health check reports whether a container is ready; it does not restart an unhealthy container by itself. The restart policy handles a process that exits.
+
+## Try an invalid API request
+
+Nginx removes the `/api` part before forwarding a request. Send an empty quote through the gateway:
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/quote -H "Content-Type: application/json" -d '{"quote":"","author":"","categoryId":1}'
 ```
 
-Rebuild and start after code or Dockerfile changes:
+The API returns HTTP `400` and a JSON error. Database failures return HTTP `500` with a JSON message.
 
-```bash
-docker compose up -d --build
+## Stretch goal: run two API copies
+
+Scale the API service to two containers:
+
+```powershell
+docker compose up -d --scale quotes-api=2
 ```
 
-Remove containers, networks, and database volume:
+Send several requests and look at the `X-API-Upstream` response header to see which API container IP answered:
 
-```bash
-docker compose down -v
+```powershell
+curl.exe -i http://localhost:8080/api/health
 ```
 
-Warning: `docker compose down -v` permanently deletes the persisted database data.
+Repeat the command. Docker DNS and Nginx refresh the API addresses regularly, so requests can reach either copy. The header helps you see the selected upstream. Return to one copy with `docker compose up -d --scale quotes-api=1`.
 
-Database data survives `docker compose down` followed by `docker compose up`, because the named volume is preserved.
+## Development mode
+
+The development stack uses the same services with hot reload. It has its own gateway at **http://localhost:8082**:
+
+```powershell
+docker compose -f docker-compose.dev.yaml up -d --build
+```
+
+Stop it with `docker compose -f docker-compose.dev.yaml down`.
+
+## Project map
+
+```text
+nginx/                 Gateway rules for production and development
+web/                   React page and friendly API failure message
+quotes-api/            Express API, health endpoint, and JSON errors
+db/init/               Database schema and starter quotes
+docker-compose.yaml    Main stack (gateway at port 8080)
+```

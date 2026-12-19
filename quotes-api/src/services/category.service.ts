@@ -1,4 +1,5 @@
 import { db } from "../config/db.js";
+import { DatabaseError } from "../utils/database-error.js";
 import { HttpError } from "../utils/http-error.js";
 
 import type { BaseCategory, Category } from "../types/category.interface.js";
@@ -46,7 +47,7 @@ export const createCategory = async (
 
     return category;
   } catch (error: unknown) {
-    if (isDatabaseError(error, "23505")) {
+    if (DatabaseError(error, "23505")) {
       throw new HttpError(409, "Category already exists");
     }
 
@@ -78,7 +79,7 @@ export const updateCategory = async (
       throw error;
     }
 
-    if (isDatabaseError(error, "23505")) {
+    if (DatabaseError(error, "23505")) {
       throw new HttpError(409, "Category already exists");
     }
 
@@ -108,20 +109,10 @@ export const removeCategory = async (id: number): Promise<Category> => {
       throw error;
     }
 
-    if (isDatabaseError(error, "23503")) {
+    if (DatabaseError(error, "23503")) {
       throw new HttpError(409, "Cannot delete category because it has quotes");
     }
 
     throw error;
   }
-};
-
-// Database error helper
-const isDatabaseError = (error: unknown, code: string): boolean => {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === code
-  );
 };

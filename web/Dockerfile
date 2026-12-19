@@ -46,14 +46,9 @@ FROM nginx:alpine AS prod
 # copy build output from build stage to nginx web root
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# copy nginx entrypoint script
-COPY docker-entrypoint.sh /docker-entrypoint.sh
-
-# grant execution permission to entrypoint script
-RUN chmod +x /docker-entrypoint.sh
+# configure nginx to serve the built frontend files
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # expose application port
 EXPOSE 3000
 
-# run entrypoint script when container starts
-ENTRYPOINT ["/docker-entrypoint.sh"]
