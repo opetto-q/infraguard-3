@@ -2,8 +2,8 @@
 
 Nginx gateway and failure handling for the quotes app.
 
-[Demo 1](img/1.mp4)
-[Demo 2](img/2.mp4)
+![Demo 1](img/1.gif)
+![Demo 2](img/2.gif)
 
 ## Getting started
 
