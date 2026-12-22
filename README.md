@@ -1,4 +1,4 @@
-# InfraGuard Week 3
+# InfraGuard
 
 Nginx gateway and failure handling for the quotes app.
 
